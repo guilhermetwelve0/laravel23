@@ -31,6 +31,10 @@
     />
     <meta name="csrf-token" content="{{csrf_token()}}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css"/>
+    
+    <!-- Livewire Styles -->
+    @livewireStyles
+    
     <!--end::Meta Tags Primários-->
     <!--begin::Fontes-->
     <link
@@ -176,6 +180,9 @@
     <!-- apexcharts -->
     @yield('script')
     <!-- jsvectormap -->
+    
+    <!-- Livewire Scripts -->
+    @livewireScripts
     
     <!-- jsvectormap -->
     <script>

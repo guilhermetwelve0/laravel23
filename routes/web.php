@@ -42,12 +42,18 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])->group(
     Route::get('admin/smtp', [SMTPController::class, 'smtp']);
     Route::post('admin/smtp/update', [SMTPController::class, 'smtp_update']);
     Route::get('admin/category', [CategoryController::class, 'index']);
+    Route::get('admin/category/livewire', function() {
+        return view('category.livewire');
+    })->name('category.livewire');
     Route::get('admin/category/data', [CategoryController::class, 'getCategories']);
     Route::post('admin/category/store', [CategoryController::class, 'store']);
     Route::get('admin/category/edit/{id}', [CategoryController::class, 'edit']);
     Route::post('admin/category/update/{id}', [CategoryController::class, 'update']);
     Route::delete('admin/category/delete/{id}', [CategoryController::class, 'destroy']);
     Route::get('admin/product', [ProductController::class, 'index']);
+    Route::get('admin/product/livewire', function() {
+        return view('product.livewire');
+    })->name('product.livewire');
     Route::post('admin/product/store', [ProductController::class, 'store'])->name('product.store');
     Route::get('admin/product/fetch', [ProductController::class, 'fetchProducts'])->name('product.fetch');
     Route::get('admin/product/edit/{id}', [ProductController::class, 'edit']);
