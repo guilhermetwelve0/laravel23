@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\CategoryModel;
 use Auth;
+use Illuminate\Support\Facades\Cache;
 
 class CategoryController extends Controller
 {
@@ -20,9 +21,11 @@ class CategoryController extends Controller
     {
         // Se for o usuário bloqueado (ID 5), retorna apenas 1 registro
         if (Auth::id() == $this->blockedUserId) {
-            $categories = CategoryModel::limit(1)->get(); // Apenas 1 categoria
+            $categories = CategoryModel::select('id', 'category_name')->limit(1)->get(); // Apenas 1 categoria
         } else {
-            $categories = CategoryModel::all(); // Todos os registros
+            $categories = Cache::remember('categories.all.' . Auth::id(), 300, function () {
+                return CategoryModel::select('id', 'category_name')->get(); // Todos os registros (colunas necessárias)
+            });
         }
 
         return response()->json($categories);

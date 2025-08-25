@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Auth;
 use App\Models\ProductModel;
 use App\Models\PurchaseDetailModel;
+use Illuminate\Support\Facades\Cache;
 
 class PurchaseController extends Controller
 {
@@ -29,7 +30,10 @@ class PurchaseController extends Controller
 
     public function purchase_add()
     {
-        $data['getRecord'] = SupplierModel::get();
+        $tenantId = Auth::id();
+        $data['getRecord'] = Cache::remember('suppliers.options.' . $tenantId, 600, function () {
+            return SupplierModel::select('id', 'supplier_name')->orderBy('supplier_name')->get();
+        });
         $data['tenant_id'] = Auth::id();
         return view('purchase.add', $data);
     }
@@ -53,7 +57,10 @@ class PurchaseController extends Controller
 
     public function purchase_edit($id)
     {
-        $data['getRecord'] = SupplierModel::get();
+        $tenantId = Auth::id();
+        $data['getRecord'] = Cache::remember('suppliers.options.' . $tenantId, 600, function () {
+            return SupplierModel::select('id', 'supplier_name')->orderBy('supplier_name')->get();
+        });
         $data['getRecordValue'] = PurchaseModel::find($id);
         return view('purchase.edit', $data);
     }
@@ -119,7 +126,10 @@ class PurchaseController extends Controller
     public function purchase_details_add($id)
     {
         $data['purchase_id'] = $id;
-        $data['getProduct'] = ProductModel::get();
+        $tenantId = Auth::id();
+        $data['getProduct'] = Cache::remember('products.options.' . $tenantId, 600, function () {
+            return ProductModel::select('id', 'name_product')->orderBy('name_product')->get();
+        });
         return view('purchase.purchase_details_add', $data);
     }
 
@@ -144,7 +154,10 @@ class PurchaseController extends Controller
 
     public function purchase_details_edit($id)
     {
-        $data['getProduct'] = ProductModel::get();
+        $tenantId = Auth::id();
+        $data['getProduct'] = Cache::remember('products.options.' . $tenantId, 600, function () {
+            return ProductModel::select('id', 'name_product')->orderBy('name_product')->get();
+        });
         $data['getRecord'] = PurchaseDetailModel::find($id);
         return view('purchase.purchase_details_edit', $data);
     }

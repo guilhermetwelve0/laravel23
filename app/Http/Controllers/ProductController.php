@@ -6,6 +6,7 @@ use App\Models\CategoryModel;
 use App\Models\ProductModel;
 use Illuminate\Http\Request;
 use Auth;
+use Illuminate\Support\Facades\Cache;
 
 class ProductController extends Controller
 {
@@ -14,7 +15,11 @@ class ProductController extends Controller
 
     public function index(Request $request)
     {
-        $category = CategoryModel::all()->pluck('category_name', 'id');
+        $category = Cache::remember('categories.options.' . Auth::id(), 300, function () {
+            return CategoryModel::query()
+                ->select('id', 'category_name')
+                ->pluck('category_name', 'id');
+        });
         return view('product.list', compact('category'));
     }
 
@@ -49,9 +54,18 @@ class ProductController extends Controller
     {
         // Se for o usuário bloqueado, retornar apenas 1 produto
         if (Auth::id() == $this->blockedUserId) {
-            $products = ProductModel::with('category')->limit(1)->get();
+            $products = Cache::remember('products.list.' . Auth::id() . '.limited', 60, function () {
+                return ProductModel::select('id','category_id','product_code','name_product','brand','purchase_price','selling_price','discount','stock')
+                    ->with(['category:id,category_name'])
+                    ->limit(1)
+                    ->get();
+            });
         } else {
-            $products = ProductModel::with('category')->get();
+            $products = Cache::remember('products.list.' . Auth::id(), 60, function () {
+                return ProductModel::select('id','category_id','product_code','name_product','brand','purchase_price','selling_price','discount','stock')
+                    ->with(['category:id,category_name'])
+                    ->get();
+            });
         }
 
         return response()->json($products);
