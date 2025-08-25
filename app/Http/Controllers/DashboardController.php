@@ -10,6 +10,7 @@ use App\Models\PurchaseModel;
 use App\Models\SupplierModel;
 use App\Models\TransactionsModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 { 
@@ -17,29 +18,54 @@ class DashboardController extends Controller
     {
             if(Auth::user()->is_role == 1)
             {
-              $TotalProduct = ProductModel::count();
-              $TotalSales = SalesModel::TotalSalescount();
-              $TotalPurchase = PurchaseModel::count();
-              $TotalSupplier =SupplierModel::TotalSupplierCount();
-              $TotalWallets = User::sum('wallets');
-              $products = ProductModel::select('name_product', 'selling_price')->get();
-              $chartData = [
-                'categories' => $products->pluck('name_product')->toArray(),
-                'data' => $products->pluck('selling_price')->toArray(),
-              ];
-              $data['salesData'] = SalesModel::selectRaw('member.code_member, SUM(sales.total_item) as total_sales')
-              ->join('member', 'member.id', '=', 'sales.member_id')
-              ->groupBy('member.code_member')->get();
-              $salesWithTransactions = SalesModel::with('transaction')->get();
-              $transactions = TransactionsModel::all();
+              $tenantId = Auth::id();
+
+              $metrics = Cache::remember('dashboard.metrics.' . $tenantId, 300, function () {
+                  $totalProduct = ProductModel::count();
+                  $totalSales = SalesModel::TotalSalescount();
+                  $totalPurchase = PurchaseModel::count();
+                  $totalSupplier = SupplierModel::TotalSupplierCount();
+                  $totalWallets = User::sum('wallets');
+
+                  $products = ProductModel::select('name_product', 'selling_price')->get();
+                  $chartData = [
+                      'categories' => $products->pluck('name_product')->toArray(),
+                      'data' => $products->pluck('selling_price')->toArray(),
+                  ];
+
+                  return [
+                      'TotalProduct' => $totalProduct,
+                      'TotalSales' => $totalSales,
+                      'TotalPurchase' => $totalPurchase,
+                      'TotalSupplier' => $totalSupplier,
+                      'TotalWallets' => $totalWallets,
+                      'chartData' => $chartData,
+                  ];
+              });
+
+              $salesData = Cache::remember('dashboard.salesData.' . $tenantId, 300, function () {
+                  return SalesModel::selectRaw('member.code_member, SUM(sales.total_item) as total_sales')
+                      ->join('member', 'member.id', '=', 'sales.member_id')
+                      ->groupBy('member.code_member')
+                      ->get();
+              });
+
+              $salesWithTransactions = Cache::remember('dashboard.salesWithTransactions.' . $tenantId, 60, function () {
+                  return SalesModel::with('transaction')->get();
+              });
+
+              $transactions = Cache::remember('dashboard.transactions.' . $tenantId, 60, function () {
+                  return TransactionsModel::all();
+              });
+
               return view('dashboard.admin_list', [
-                  'chartData' => $chartData,
-                  'TotalProduct' => $TotalProduct,
-                  'TotalSales' => $TotalSales,
-                  'TotalPurchase' => $TotalPurchase,
-                  'TotalSupplier' => $TotalSupplier,
-                  'salesData' => $data['salesData'],
-                  'TotalWallets' => $TotalWallets,
+                  'chartData' => $metrics['chartData'],
+                  'TotalProduct' => $metrics['TotalProduct'],
+                  'TotalSales' => $metrics['TotalSales'],
+                  'TotalPurchase' => $metrics['TotalPurchase'],
+                  'TotalSupplier' => $metrics['TotalSupplier'],
+                  'salesData' => $salesData,
+                  'TotalWallets' => $metrics['TotalWallets'],
                   'salesWithTransactions' => $salesWithTransactions,
                   'transactions' => $transactions
               ]);  

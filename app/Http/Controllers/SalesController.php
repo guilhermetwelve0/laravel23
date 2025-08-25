@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\ProductModel;
 use Auth;
 use DB;
+use Illuminate\Support\Facades\Cache;
 
 class SalesController extends Controller
 { 
@@ -52,8 +53,13 @@ class SalesController extends Controller
 
     public function sales_add(Request $request)
     {
-        $data['getMember'] = MemberModel::get();
-        $data['getUser'] = User::where('is_role', '=', 2)->get();
+        $tenantId = Auth::id();
+        $data['getMember'] = Cache::remember('members.options.' . $tenantId, 600, function () {
+            return MemberModel::select('id', 'name_member')->orderBy('name_member')->get();
+        });
+        $data['getUser'] = Cache::remember('users.role2.options.' . $tenantId, 600, function () {
+            return User::where('is_role', '=', 2)->select('id', 'name')->orderBy('name')->get();
+        });
         return view('sales.add', $data);
     }
 
@@ -78,8 +84,13 @@ class SalesController extends Controller
 
     public function sales_edit ($id)
     {
-        $data['getMember'] = MemberModel::get();
-        $data['getUser'] = User::where('is_role', '=', 2)->get();
+        $tenantId = Auth::id();
+        $data['getMember'] = Cache::remember('members.options.' . $tenantId, 600, function () {
+            return MemberModel::select('id', 'name_member')->orderBy('name_member')->get();
+        });
+        $data['getUser'] = Cache::remember('users.role2.options.' . $tenantId, 600, function () {
+            return User::where('is_role', '=', 2)->select('id', 'name')->orderBy('name')->get();
+        });
         $data['getEdit'] = SalesModel::find($id);
         return view('sales.edit', $data);
     }
@@ -138,7 +149,10 @@ class SalesController extends Controller
     public function sales_details_add($id)
     {
         $data['sales_id'] = $id;
-        $data['getProduct'] = ProductModel::get();
+        $tenantId = Auth::id();
+        $data['getProduct'] = Cache::remember('products.options.' . $tenantId, 600, function () {
+            return ProductModel::select('id', 'name_product', 'selling_price')->orderBy('name_product')->get();
+        });
         return view('sales.sales_details_add', $data);
     }
 
@@ -157,7 +171,10 @@ class SalesController extends Controller
     public function sales_details_edit($id)
     {
         $data['getRecord'] = SalesDetailsModel::findOrFail($id);
-        $data['getProduct'] = ProductModel::get();
+        $tenantId = Auth::id();
+        $data['getProduct'] = Cache::remember('products.options.' . $tenantId, 600, function () {
+            return ProductModel::select('id', 'name_product', 'selling_price')->orderBy('name_product')->get();
+        });
         return view('sales.sales_details_edit', $data);
     }
 
